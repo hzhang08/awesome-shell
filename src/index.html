@@ -1,0 +1,58 @@
+<!doctype html><html lang="zh"><meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'none'">
+<link rel="stylesheet" href="xterm.css">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#10141c;color:#e0e6f1;font:13px -apple-system;overflow:hidden}
+header,footer{display:flex;align-items:center;gap:12px;padding:10px 16px;background:#191f2b}
+header{height:54px;border-bottom:1px solid #323948}
+b{font-size:15px}i{font: bold 17px Menlo;color:#68e0c4}
+span{flex:1;color:#aeb9cc}button{background:#66dfbf;color:#092821;font:600 13px -apple-system;border:none;padding:8px 14px;border-radius:7px;cursor:pointer}
+button:disabled{background:#303949;color:#9aa6ba;cursor:default}
+/* FitAddon measures the parent's computed width and height including padding.
+   Keep all insets outside that parent so only complete cells fit the PTY. */
+#terminalFrame{height:calc(100vh - 54px);padding:12px 6px 24px 15px}
+#terminal{width:100%;height:100%}
+dialog{width:min(800px,92vw);background:#141a24;color:inherit;padding:0;border:1px solid #404b5e;border-radius:12px;box-shadow:0 20px 60px #0008}
+dialog::backdrop{background:#050911aa}textarea{display:block;resize:none;background:transparent;border:0;outline:none;color:#e2ecff;width:100%;height:58vh;font:15px/1.6 Menlo,monospace;padding:16px;tab-size:4;caret-color:#66dfbf}
+#cancel{background:#323d50;color:white}
+.history{display:flex;align-items:center;gap:10px;padding:9px 16px;border-bottom:1px solid #323948;color:#aeb9cc}
+select{flex:1;min-width:0;background:#252f40;color:#e0e6f1;color-scheme:dark;font:13px -apple-system;padding:5px;border:1px solid #41516a;border-radius:6px}
+.history button{background:none;color:#8be7cf;padding:5px}
+.history button:disabled{opacity:.45}
+#clearHistory{color:#ffb29f}
+#boards{position:absolute;pointer-events:none;overflow:clip;z-index:5}
+.viewer{position:absolute;pointer-events:auto;left:0;width:min(100%,670px);display:flex;flex-direction:column;outline:0;background:#161e29;border:1px solid #354357;border-radius:9px;overflow:hidden}
+.viewer[hidden]{display:none}
+.viewer:focus{border-color:#66dfbf}
+.viewer header,.viewer form{display:flex;align-items:center;gap:6px}
+.viewer header{padding:5px 8px;height:42px;flex-shrink:0}
+.viewer button{padding:6px 9px;white-space:nowrap}
+.viewer .leave{background:#343e50;color:white}
+.count{font:13px Menlo;white-space:nowrap;text-align:center;color:white}
+.jump{width:52px;background:#10141c;border:1px solid #52647a;border-radius:5px;color:white;padding:5px;font:14px Menlo}
+.jump[aria-invalid]{outline:2px solid #ef6b67}
+.stage{flex:1;min-height:0;display:grid;grid-template:minmax(0,1fr) / minmax(0,1fr);place-items:center;margin:7px;overflow:hidden}
+.goban{border-radius:5px;display:block}
+.fileName{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.turn{color:#66dfbf;white-space:nowrap}
+.viewer footer{font-size:12px;padding:5px 10px}
+@media(max-width:620px){.shortcuts{display:none}.viewer button{padding:6px}.viewer header{gap:4px}}
+</style>
+<header><i>❯_</i><b>Shell</b><span id="state"></span><button id="edit" disabled>编写 Python　⌘E</button></header>
+<div id="terminalFrame"><div id="terminal"></div></div>
+<div id="boards"></div><template id="boardTemplate"><section class="viewer" tabindex="-1" aria-label="棋谱回放">
+<header><button class="prev">← 后退</button><button class="next">前进 →</button>
+<span class="count" aria-live="polite"></span>
+<form class="go"><label >Go To</label><input class="jump" aria-label="Go To" inputmode="numeric" autocomplete="off" maxlength="5"><button>跳转</button></form>
+<button class="leave">终端</button></header>
+<div class="stage"><canvas class="goban" aria-label="围棋棋盘"></canvas></div>
+<footer><strong class="turn"></strong><span class="fileName"></span><div class="shortcuts">点棋盘后 ← → 逐手　G 跳转　Esc 回终端</div></footer>
+</section>
+</template>
+<dialog id="editor"><header><b>Python</b><span>在当前会话执行 · 自动补齐常用导入</span></header>
+<div class="history"><label for="historyList">历史输入</label>
+<select id="historyList" disabled></select><button id="restore" hidden>恢复草稿</button>
+<button id="clearHistory" disabled>清空历史</button></div>
+<textarea id="code" spellcheck="false" autocorrect="off" autocapitalize="off" placeholder="输入多行 Python 代码…"></textarea>
+<footer><span id="hint">Tab 缩进 · Esc 保留草稿</span><button id="cancel">取消</button><button id="done">完成　⌘↵</button></footer></dialog>
+<script src="xterm.js"></script><script src="addon-fit.js"></script><script src="app.js"></script><script src="board.js"></script>

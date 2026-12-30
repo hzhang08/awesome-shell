@@ -1,0 +1,2 @@
+#!/bin/sh
+exec "${AWESOME_BIN:?请在 Awesome Shell 中运行}/../recent-tool" "$@"

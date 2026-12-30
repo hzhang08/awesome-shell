@@ -1,0 +1,43 @@
+#!/usr/bin/python3 -IS
+"""Only list Awesome Shell features and executable files in its private directory."""
+import os
+import shlex
+import sys
+from pathlib import Path
+
+items = {
+    'folders': 'folders [数量] [上级路径]   本应用中命令修改过的目录，默认最近 5 个。\n'
+               '  folders 10 ~/Documents   限定路径；folders --clear 清空记录。支持本窗口直接运行 yt-dlp 后实际保存的目录。',
+    'recent': 'recent [数量] [扩展名] [--scan [目录]] [--time | -0]\n'
+              '  默认 20 条，按修改、加入、创建或下载时间倒序输出完整路径。\n'
+              '  recent pdf 或 recent 1 .PDF 查最新一个；recent 5 .SGF 查最新五个，忽略大小写。\n'
+              '  recent 10 --time   显示时间和排序依据；recent -0 输出 NUL 分隔路径。\n'
+              '  recent --scan      额外遍历本机可访问文件，较慢，可用 Ctrl+C 取消。\n'
+              '  recent --scan .    只递归查当前目录。默认快查可能漏掉未索引或受限文件。',
+    'sgf': 'sgf "棋谱路径.sgf"   内联回放，棋盘下可继续输入命令，示例 sgf "$AWESOME_SGF_EXAMPLE"\n'
+           '  sgf --pop   移除最近创建的棋盘，重复执行从新到旧逐张移除，保留原文件。\n'
+           '  点棋盘后 ← → 逐手，G 或 Go To 跳转，Home / End 到首尾，Esc / Q 回终端。',
+    'help': 'help [名称]   查看本应用命令和功能，例 help recent、help python。',
+    'rows': '输出行引用   recent 2 sgf 后依次运行 sgf $1 和 sgf $2，打开第一、二行的文件。\n'
+            '  普通命令独立参数可写 $1 或 "$1"，按实际换行编号。空输出和纯棋盘保留上一批。\n'
+            '  新文本替换编号，单引号可保留字面量。只在交互 zsh 有效，详见 README。',
+    'math': '算式   在普通 zsh 输入 2**16 或 (2 + 3) * 4，回车计算，↑ 调回。支持 + - * / // % **。',
+    'python': 'Python 编辑器   输入 python3，在 >>> 点「编写 Python」或 ⌘E。\n'
+              '  回车自动缩进，Tab 四空格，历史输入可载入、恢复草稿或清空历史。\n'
+              '  ⌘Enter 完成，在当前会话补常用导入并执行，Esc 保留草稿。',
+    'scripts': '专属脚本   open "$AWESOME_SCRIPTS" 打开目录。脚本首行指定解释器，\n'
+               '  chmod +x "$AWESOME_SCRIPTS/hello" 后执行 rehash，再用 hello 调用。'
+}
+scripts = Path(os.environ['AWESOME_SCRIPTS'])
+for file in sorted(scripts.iterdir()):
+    if file.name not in ('help','recent') and file.is_file() and os.access(file, os.X_OK):
+        name = ''.join(c if c.isprintable() else '?' for c in file.name)
+        key = name if name not in items else 'scripts/'+name
+        items[key] = shlex.quote(name) + ' [参数…]   用户脚本'
+if len(sys.argv) == 1:
+    print('Awesome Shell · 命令与功能')
+    print('\n\n'.join(items.values()))
+elif len(sys.argv) == 2 and sys.argv[1] in items:
+    print(items[sys.argv[1]])
+else:
+    sys.exit('请用 help 查看可用名称。')

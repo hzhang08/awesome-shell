@@ -1,0 +1,16 @@
+node_modules/
+build/
+__pycache__/
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.zsh_history
+*.log
+*.sqlite*
+credentials*.json
+secrets*.json
