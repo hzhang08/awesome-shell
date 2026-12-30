@@ -1,179 +1,22 @@
 # Awesome Shell
 
-macOS 单窗口交互终端。双击 `Start.command`，或直接打开已构建的 `build/Awesome Shell.app`。每次运行启动新的登录 shell，关闭窗口会结束会话。Finder 启动时若工作目录为根目录，会切到用户主目录。
+A macOS terminal that lets you replay Go games and edit Python without leaving the shell.
 
-## 试用
+[![Animated demo of inline Go replay and the Python editor](examples/demo.gif)](https://henryzhang.fun/awesome-shell/)
 
-1. 输入 `python3` 并回车。在 `>>>` 下输入 `seed = 81` 并回车。
-2. 点击「编写 Python」或按 ⌘E。回车沿用缩进，冒号或左括号结尾增加四个空格，Tab 插入四个空格，退格可回退。Esc 关闭并保留草稿。
-3. 在弹窗输入下面的程序，点「完成」或按 ⌘Enter。
+[Watch with playback controls](https://henryzhang.fun/awesome-shell/) · [Detailed guide in Chinese](GUIDE.zh-CN.md)
 
-```python
-for i in range(2):
-    answer = math.sqrt(seed) + i
-answer
-```
+## Get started
 
-弹窗先关闭，焦点返回终端。预期终端记录如下。
+Install Xcode Command Line Tools, Node.js with npm, and Python 3, then run `./Start.command` from the project directory to build and launch the app.
 
-```text
->>> import math
->>> for i in range(2):
-...     answer = math.sqrt(seed) + i
->>> answer
-10.0
->>> print(answer + 100)
-110.0
-```
+## Features
 
-最后一行命令请自己输入以确认变量保留。可在代码中使用 input()，也可以按 Ctrl+C 中断。按 Ctrl+D 或输入 exit() 返回 shell。普通终端支持 ANSI 颜色、窗口尺寸同步、历史方向键、滚动、⌘C/⌘V 和交互式程序。
-
-## 构建与复测
-
-需要 macOS、Xcode Command Line Tools、Node.js/npm 和终端 PATH 中的 CPython 3。首次构建通过 npm ci 安装锁定的依赖。启动脚本只在应用不存在时构建，修改源码后请重新运行 build.sh。使用本机临时签名，未公证。
-
-```sh
-./build.sh
-python3 -m unittest discover -s tests
-'build/Awesome Shell.app/Contents/MacOS/AwesomeShell' --self-test
-codesign --verify --deep --strict 'build/Awesome Shell.app'
-./Start.command
-```
-
-自测需要图形桌面，会打开真实窗口，向登录 shell 发送命令并检查 xterm 屏幕内容。已在 Apple Silicon macOS 26.5、zsh、Python 3.9.6 下测试普通命令、进入和退出 Python、缩进、回显、补导入、会话变量、中文 input、焦点、异常、续行和 Ctrl+C。单元测试覆盖名称作用域、未知名称、现有变量、语法错误。未逐一验证其他系统、解释器版本、全屏应用和输入法。
-
-## 机制与边界
-
-- AppKit + WKWebView 加载本地 xterm.js，forkpty 启动真实登录 shell。仅在子会话设置 PYTHONSTARTUP 和 PYTHON_BASIC_REPL，尝试先执行已有启动文件。不会修改用户配置。编辑器依赖 CPython 基础 REPL 的 sys.ps1 信号及前台进程组校验。普通 shell、续行、运行中或开始键入后禁用，清空输入后可再按一次回车恢复。覆盖启动配置、修改 ps1、隔离模式、IPython、SSH 和 tmux 不保证支持。
-- 提交时把 UTF-8 源码写入私有临时目录。原解释器读取并删除文件，确认后终端过滤内部调用的回显。Python 打印提示符和完整源码，再以 interactive 模式在原命名空间整段执行。回显是模拟的，不能逐行用上箭头召回。运行时错误前的赋值会保留。异常退出可能留下临时文件。仅运行可信代码。
-- symtable 静态分析配合 src/bridge.py 的常用模块和别名表，包括 np、pd、plt。已有全局名称、内置名称、显式绑定和局部变量优先。未知名称提示后仍尝试执行，第三方包缺失会报错，不自动安装。动态绑定、条件分支、星号导入和未调用的函数可能导致误判，必要时请显式导入。缩进为启发式判断。
-
-## libghostty 评估
-
-[官方嵌入头文件](https://github.com/ghostty-org/ghostty/blob/main/include/ghostty.h) 将完整 surface API 标为内部使用，建议外部采用 [libghostty-vt](https://github.com/ghostty-org/ghostty/tree/main/include/ghostty)，后者还需要宿主处理绘制与交互。本机用 clang 编译调用 ghostty_surface_config_new 的探针成功，但在已安装 Ghostty.app 的 Frameworks 目录链接 -lghostty 失败，pkg-config 也找不到 libghostty-vt，未安装 Zig。未从源码构建或对比性能。考虑到需要自定义 OSC 回调、过滤内部命令回显和可复现构建，当前选择 xterm.js。后续可参考[官方源码构建说明](https://ghostty.org/docs/install/build)。
-
-## 应用图标
-
-原生矢量绘制源码在 `tools/icon.swift`，预览在 `assets/AppIcon.png`。构建脚本生成 16–1024 像素的十个标准图标文件，打包成 AppIcon.icns 后签名验证并交换应用目录。已运行的 Dock 实例可能在下次启动时才更新图标。
-
-## 历史输入
-
-在 Python 弹窗的「历史输入」下拉菜单里按时间、行数、首行选择以前提交的代码。载入只替换编辑区内容，点「完成」才会执行。「恢复草稿」返回首次选择前的内容。切换历史时对历史副本的临时修改不会另存。取消保留编辑区内容。
-
-解释器确认收到提交后，应用在 `~/Library/Application Support/Awesome Shell/history.json` 明文保留最近 50 段不同的原始代码，包括执行报错的内容。相同代码再次提交会移至最前。多个窗口共享历史，重新打开弹窗时刷新。不会收集普通终端输入、输出或自动补齐的导入。避免在代码中直接写入密钥。点击「清空历史」并再次确认可删除保存的历史，当前编辑内容保留。自测使用独立的临时目录。
-
-## 普通 zsh 直接计算
-
-新启动的 Awesome Shell 在普通 zsh 主提示符下支持直接输入单行数字算式。按回车输出结果，按上箭头可调回继续编辑。示例：
-
-```text
-% 2**16
-65536
-%   ((12 + 3) * 7 - 5) / 4
-25.0
-% 107 % 10 + 96 // 3
-39
-```
-
-支持十进制整数、小数、数字分隔下划线、括号、空格、一元正负号和 Python 的 `+ - * / // % **` 优先级。只处理含数字及运算符或括号的候选行。科学计数法、变量、函数、位运算及裸数字不在识别范围内。数字形式与 shell 语法有歧义时（如纯数字双括号）优先按算式处理。
-
-应用通过自己的 ZDOTDIR 启动文件加载用户原有配置并恢复路径，不修改用户配置文件。ZLE 在通配符展开前读取编辑完成的整行。算式作为历史项保存，普通命令沿用原有回车处理。独立的 python3 -IS 子进程只计算白名单算术节点，限制 2048 字符和约 14000 位二进制整数，不读取 REPL 变量。计算结果不设置 shell 退出码。需要 PATH 中有 python3。仅集成应用启动的交互式 zsh，其他 shell、嵌套 shell、SSH 和自定义回车绑定不保证支持。已打开的旧窗口保持原行为。
-
-## 专属脚本与围棋回放
-
-应用启动时创建 `~/Library/Application Support/Awesome Shell/Scripts`，并在应用自己的 zsh 中把内置命令和该目录放在 PATH 前端。无需修改系统配置。只放可信脚本，避免与系统命令同名。脚本首行指定解释器（如 `#!/bin/zsh`），文件名就是命令名。示例：
-
-```sh
-open "$AWESOME_SCRIPTS"
-# 放入名为 hello 的脚本后执行
-chmod +x "$AWESOME_SCRIPTS/hello"
-rehash
-hello
-```
-
-直接在新版 Awesome Shell 的普通提示符执行：
-
-```sh
-sgf "$AWESOME_SGF_EXAMPLE"
-sgf "examples/capture.sgf"
-```
-
-也可传相对路径，含空格时请加引号。内置 sgf 在命令下方插入棋盘，并立即返回同一 shell 的提示符，无需退出即可继续执行命令。多张棋盘独立回放，随终端历史滚动。示例第 2 手白棋在左上角，第 3 手黑棋提白。点击前进、后退或点棋盘后按左右方向键。按 G 聚焦 Go To，键入 0 至总手数并回车，0 为初始局面。Home / End 跳到首尾，红圈标记当前落子，停一手时无圈。点击「终端」或在棋盘聚焦时按 Esc、Q 回到最新提示符。按钮和跳转完成后键盘自动交还终端。棋盘宽度适应窗口，预留行数由打开时窗口高度决定。较矮的窗口可滚动查看。棋盘属于当前窗口的滚动历史（10000 行），历史被清除或淘汰时不再保留。全屏程序使用备用屏幕时隐藏棋盘，文本复制不包含图形。
-
-运行 `sgf --pop` 可移除当前终端最近创建、仍在历史中的一张棋盘。连续运行按创建顺序从新到旧逐张移除，点击、跳转及回看不会改变顺序。顶部状态栏显示剩余张数，空栈时提示没有可移除的棋盘。不会删除 SGF 文件、历史命令或其他输出。仅收起仍完整且为空的棋盘预留行，位置无法确认时保留原行。收起功能依赖锁定的 xterm.js 6 缓冲区实现，升级依赖时须复测。
-
-![内联棋谱示例](examples/inline-sgf.png)
-
-随包附带 sgfmill 1.1.1（MIT，见 vendor/LICENSE-sgfmill），用 PATH 内的 python3 运行。仅支持本地前台、单个 SGF 文件的首局第一变化主线，正方形 2–25 路，最多 4 MiB、4096 手。支持摆子、提子和停一手，不显示变化树、注解或计分，不裁判劫争和自杀规则。自测使用临时脚本目录并生成 build/board-preview.png。
-
-## recent 与 help
-
-启动时将缺失的 recent 和 help 安装到专属 Scripts 目录。已有同名文件不会被覆盖，用户自行改过的脚本也不会随构建更新。help 动态读取目录中可执行文件的名称，不调用它们，不枚举系统命令。脚本可自行实现参数说明。
-
-```sh
-help
-help recent
-help sgf
-help python
-recent
-recent 10 --time
-recent --scan .
-recent 50 --scan
-recent -0
-```
-
-- 默认返回 20 个普通文件的绝对路径。取修改、创建、加入当前目录、可识别的下载时间中的最新值，按时间降序，同一时刻按路径排序。移动、复制也可能排在前面。加 --time 查看本地时间和依据；-0 直接输出以 NUL 分隔的原始路径，适合管道。数量 1 至 10000。
-- 快查查询全机 Spotlight，依次尝试最近 15 分钟、6 小时、7 天，足够即停止；同时直接检查当前目录、主目录、下载、桌面和文稿的第一层。快速模式不保证覆盖未索引、索引尚未更新、已排除或没有权限的位置。索引返回的文件会再按实际文件元数据核对。读取元数据，不读文件正文。
-- --scan 额外遍历本地可访问文件，可能耗时数分钟以上，可 Ctrl+C 取消。不跟随符号链接，遍历跳过设备目录、已识别的网络挂载点及重复的数据卷视图。显式指定目录时只递归该目录，不查 Spotlight。完整遍历依赖文件系统时间和下载扩展属性；部分程序不写下载属性或保留全部旧时间，无法保证识别所有下载。权限限制仍适用，可能出现 macOS 目录授权提示。不可访问或扫描中消失的项目只提示数量。
-- 测试：构建后运行 `python3 tests/check_recent.py`。应用 --self-test 在独立临时目录核验 help 和 recent 的命令调用。
-
-### recent 按扩展名筛选
-
-```sh
-recent pdf
-recent 1 pdf
-recent 1 .SGF
-recent 5 pdf --time
-recent 3 sgf --scan .
-recent 1 pdf --scan
-```
-
-给出扩展名时默认一条，前导点可省略，大小写不敏感。只匹配最后一个扩展名（例如 file.pdf.bak 匹配 bak），先过滤再按原有时间规则取最新 N 条。没有匹配时不输出路径。快查若在七天内没有足够匹配，会按扩展名继续查更早的 Spotlight 索引。使用全盘模式时把扩展名放在 --scan 前面，因为 --scan 后的名字按目录解释。未指定扩展名仍默认 20 条。
-
-## 用上一批终端输出作为参数
-
-在新窗口的交互式 zsh 中，直接用 `$1`、`$2` 等引用上一次有文本输出的命令。命令分行执行：
-
-```sh
-recent 2 sgf
-sgf $1
-sgf $2
-```
-
-第一张棋盘和第二张棋盘各自独立。纯棋盘、`sgf --pop`、`true` 等没有普通文本输出时不会替换编号。也可用于其他命令：
-
-```sh
-printf '%s\n' '带 空格 (a)' '第二行'
-printf '<%s>\n' $2 "$1"
-```
-
-- 编号从 1 开始，只按真实换行划分，内部空行占一个编号，软折行不计。第二条命令的输出会成为新的两行。输出来自 PTY，含标准错误和可能交错的后台输出，重定向到文件的内容不算。不要把不可信的输出交给解释器或有副作用的命令，传文件名时可按目标命令用法加 `--` 防止前导短横线被视为选项。
-- 只处理单行简单命令的独立参数，如 `$1`、`"$2"`。单引号和反斜杠保留字面意义。缺行时保留待编辑命令，提示修正编号。命令名、拼接、函数定义、多行、复合语句、管道及部分包装命令不做替换；脚本和函数内部继续使用自己的位置参数。Python 和其他交互程序的输入不改写。
-- 在命令边界读取 PTY 字节，去掉常见终端控制序列。仅处理 512 KiB 以内的 UTF-8 常规文本，跳过二进制、全屏切换、Python REPL、带棋盘控制序列的输出和使用回车覆盖的动态界面。这些命令可能保留更早的一批。用于参数的值不作为 shell 源码解析。仅在当前会话内存和私有命名管道中传递，没有额外的输出日志。原命令、终端回滚、目标程序参数和用户自行开启的日志仍可能包含敏感信息。
-
-## folders：在 Awesome Shell 中修改过的目录
-
-```sh
-folders
-folders 10
-folders 5 ~/Documents
-folders .
-folders --clear
-help folders
-```
-
-默认列最近 5 个不同目录的绝对路径，最新在前。可限定到某个父目录（含自身与子目录），可与 `cd $1` 配合。只从新版窗口开始记录，多个窗口共享，保留最近 500 个目录。仅把目录路径保存到应用支持目录的 folders.json。清空只移除记录，不修改实际文件。没有符合条件的目录时不输出路径。
-
-通过交互 zsh 的命令前后钩子比较显式目标的文件标识、大小和时间变化。覆盖普通重定向、touch、cp、mv、rm、mkdir、tee、部分编辑器直接打开文件等常见用法。新建目录记录创建的目录，删除文件记录原父目录。纯浏览和其他应用独立产生的修改不更新排名。无法回溯此前操作，也不能精确归因同时修改同一文件的其他进程。复杂 shell 语法、通配符、脚本内部写入、后台任务、递归子目录、Python REPL 和未识别命令可能漏记。不会扫描整个磁盘或申请额外的系统监控权限。
-
-直接在新版 Awesome Shell 交互 zsh 中运行 `yt-dlp` 时，应用专属函数通过 after_move 获取最终文件路径，结合本次运行期间的文件状态变化记录实际保存目录，包括默认文件名、-P 和 -o。临时路径报告保存在会话私有目录，命令结束时删除。不会监控其他应用或修改全局 yt-dlp 配置。已存在且跳过的文件、模拟运行和未生成文件的失败下载不会刷新排名。使用命令绝对路径、command yt-dlp、已有同名别名或函数、脚本内部调用等会绕过此功能。仅有附属文件、特殊后处理或同时修改同一目标时可能漏记或误判。验证可运行 `python3 tests/check_downloads.py`。
+- **Go replay** — Run `sgf game.sgf` to step through moves, jump to a turn, or remove the latest board with `sgf --pop`.
+- **Python editor** — Start `python3` and press ⌘E to edit multiline code with auto-indent, common imports, and saved snippets in the same session.
+- **Quick math** — Type an expression like `2**16` at the zsh prompt to calculate it directly.
+- **Recent files** — Use `recent 2 sgf` to find the two newest matching files on your Mac.
+- **Output references** — Pass individual lines of the last text output to another command with `sgf $1` or `sgf $2`.
+- **Recent folders** — Run `folders` to list the last five directories changed by supported commands in Awesome Shell.
+- **Custom scripts** — Put executable scripts in `$AWESOME_SCRIPTS` and run them by name.
+- **Help** — Type `help` to list Awesome Shell commands and your own scripts.
